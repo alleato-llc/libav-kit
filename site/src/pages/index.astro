@@ -202,7 +202,7 @@ try decoder.decodeNextFrame { frame in
 
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/alleato-llc/libav-kit.git", branch: "main"),
+    .package(url: "https://github.com/alleato-llc/libav-kit.git", from: "0.1.1"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: [
@@ -210,8 +210,8 @@ targets: [
     ]),
 ]`}</code></pre>
       <div class="note" style="margin-top: 1.5rem">
-        <b>Know its limits.</b> There is no numbered release yet, so you follow
-        <code>main</code>. It is for audio, not video, and is built and tested
+        <b>Know its limits.</b> It is young, at version 0.1, so expect its
+        API to change. It is for audio, not video, and is built and tested
         on macOS only. LibAVKit is MIT, but FFmpeg is LGPL or GPL depending on
         how it was built, which matters if you ship an app with it inside.
         Opus has no 44.1 kHz, so converting a CD's audio to it means asking for
