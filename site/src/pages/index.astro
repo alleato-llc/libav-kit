@@ -1,0 +1,226 @@
+---
+import Layout from "../layouts/Layout.astro";
+import report from "../formats.json";
+
+const REPO = "https://github.com/alleato-llc/libav-kit";
+
+const features = [
+  ["Decode", "Any of the formats below to plain samples, a frame at a time. The samples are lent to you, not copied, where the file already has the kind you asked for."],
+  ["Convert", "To nine formats, with each one's own settings, a progress callback and a way to cancel."],
+  ["Read tags", "Title, artist, album, genre, year, track and disc, along with the codec, rate, depth and cover. It can tell a Dolby Atmos track, too."],
+  ["Write tags", "Without encoding the audio again. The file is replaced in one step, so a crash cannot leave half of one."],
+  ["Set the cover", "Put a picture in a file or take it out. Each kind of file keeps covers in its own way, and that is taken care of."],
+  ["Play", "Play, pause, seek and volume, out of the Mac's speakers or into an output of your own."],
+];
+
+const largest = Math.max(...report.results.map((result) => result.bytes ?? 0));
+const size = (bytes: number) => `${Math.round(bytes / 1000).toLocaleString("en")} kB`;
+
+// The top halves and bottom halves of the bars, as one path.
+const wave = report.wave
+  .map((peak, bar) => {
+    const half = Math.max(peak * 48, 0.6).toFixed(1);
+    return `M${bar * 5 + 2.5} ${50 - Number(half)}V${50 + Number(half)}`;
+  })
+  .join("");
+
+const examples = [
+  ["Convert a file", `try Encoder().encode(
+    inputURL: song,
+    outputURL: folder.appending(path: "song.flac"),
+    config: ConversionConfig(outputFormat: .flac, destination: .folder(folder, template: nil)),
+    progress: { print("\\(Int($0 * 100))%") },
+    isCancelled: { false }
+)`],
+  ["Read its tags, and change them", `let metadata = try MetadataReader().read(url: song)
+print(metadata.title ?? "Untitled", metadata.codec)
+
+try TagWriter().write(to: song, changes: MetadataChanges(title: "New title"))`],
+  ["Play it", `let player = AudioPlayer()
+try player.open(url: song)
+player.onProgress = { print("\\($0) s") }
+player.play()`],
+  ["Take the samples yourself", `let decoder = Decoder()
+decoder.configure(outputFormat: .cdQuality)
+try decoder.open(url: song)
+try decoder.decodeNextFrame { frame in
+    // frame.channelData[0] is the left channel, for as long as this runs.
+}`],
+];
+---
+
+<Layout
+  title="LibAVKit: FFmpeg for Swift"
+  description="A Swift package that decodes, converts, tags and plays audio by calling FFmpeg's C libraries directly. FLAC, ALAC, WAV, AIFF, WavPack, MP3, AAC, Opus and Vorbis."
+>
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Swift package · audio · macOS</span>
+      <h1>LibAVKit</h1>
+      <p class="tagline">FFmpeg's audio, in Swift.</p>
+      <p class="lead">
+        Decode, convert, tag and play audio files. LibAVKit calls FFmpeg's
+        libraries directly, so there is no command line to run, no output to
+        parse, and none of FFmpeg's C types in your code.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#source">Add it to your package</a>
+        <a class="btn ghost" href={REPO}>View the source</a>
+      </div>
+      <svg class="wave" viewBox={`0 0 ${report.wave.length * 5} 100`} preserveAspectRatio="none" role="img" aria-label="The waveform of a short tune">
+        <path d={wave} stroke="currentColor" stroke-width="3" />
+      </svg>
+      <p class="shot-caption">
+        {report.seconds} seconds of a generated tune, turned into FLAC and back
+        into samples by LibAVKit.
+      </p>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <p class="sub">Six jobs, which you can use on their own or together.</p>
+      <div class="grid">
+        {
+          features.map(([title, body]) => (
+            <div class="card">
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="formats">
+    <div class="wrap">
+      <h2>Nine formats</h2>
+      <p class="sub">
+        It reads and writes all of them. This is the tune above in each, at
+        the settings you get if you choose none.
+      </p>
+      <div class="cmp-scroll">
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th scope="col">Format</th>
+              <th scope="col">Kind</th>
+              <th scope="col" class="number">Size</th>
+              <th scope="col"><span style="opacity: 0">Bar</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              report.results.map((result) => (
+                <tr>
+                  <th scope="row">{result.name}</th>
+                  <td>{result.lossless ? "Lossless" : "Lossy"}</td>
+                  <td class="number">{result.bytes ? size(result.bytes) : "not measured"}</td>
+                  <td class="bar">
+                    {result.bytes && <span style={`width: ${((100 * result.bytes) / largest).toFixed(1)}%`} />}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="fine">
+        The lossy sizes follow from each one's default bitrate, so they say
+        nothing of which is better. Which formats you can write depends on how
+        your FFmpeg was built: the one used here has no Vorbis encoder.
+        <code>Encoder.isEncoderAvailable(for:)</code> tells you.
+      </p>
+    </div>
+  </section>
+
+  <section id="code">
+    <div class="wrap">
+      <h2>In code</h2>
+      <p class="sub">Each job is one type, named for what it does.</p>
+      {
+        examples.map(([title, code]) => (
+          <Fragment>
+            <h3>{title}</h3>
+            <pre class="snippet"><code>{code}</code></pre>
+          </Fragment>
+        ))
+      }
+      <p class="fine">
+        For a program built on it, see{" "}
+        <a href="https://github.com/alleato-llc/aux">aux</a>, a music player for
+        the terminal.
+      </p>
+    </div>
+  </section>
+
+  <section id="design">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">A thin layer, with the C kept on one side of it.</p>
+      <div class="layers">
+        <div class="layer">
+          <div>
+            <b>FFmpeg does the work.</b>
+            <span>
+              LibAVKit links to its libraries and calls them in your process.
+              You never have to touch its C types.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>The speakers are a plug-in.</b>
+            <span>
+              The player sends its audio to a protocol, <code>AudioOutput</code>.
+              One for AVAudioEngine comes with it, in the only file that imports
+              AVFoundation. Write another for anything else.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>Tests use real files.</b>
+            <span>
+              Scenarios in plain language decode, convert, tag and play files
+              in all nine formats, run with{" "}
+              <a href="https://github.com/alleato-llc/pickle-kit">PickleKit</a>.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="source">
+    <div class="wrap">
+      <h2>Use it</h2>
+      <p class="sub">It needs macOS 14.4, Swift 6.2 and FFmpeg 7.1 or later.</p>
+      <pre class="snippet"><code>{`brew install ffmpeg
+
+// Package.swift
+dependencies: [
+    .package(url: "https://github.com/alleato-llc/libav-kit.git", branch: "main"),
+],
+targets: [
+    .target(name: "MyTarget", dependencies: [
+        .product(name: "LibAVKit", package: "libav-kit"),
+    ]),
+]`}</code></pre>
+      <div class="note" style="margin-top: 1.5rem">
+        <b>Know its limits.</b> There is no numbered release yet, so you follow
+        <code>main</code>. It is for audio, not video, and is built and tested
+        on macOS only. LibAVKit is MIT, but FFmpeg is LGPL or GPL depending on
+        how it was built, which matters if you ship an app with it inside.
+        Opus has no 44.1 kHz, so converting a CD's audio to it means asking for
+        48 kHz.
+      </div>
+      <div class="cta" style="justify-content: flex-start; margin-top: 1.5rem">
+        <a class="btn primary" href={REPO}>Browse the code</a>
+        <a class="btn ghost" href={`${REPO}/blob/main/README.md`}>Read the docs</a>
+      </div>
+    </div>
+  </section>
+</Layout>

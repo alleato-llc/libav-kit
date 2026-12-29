@@ -1,0 +1,25 @@
+---
+// The siblings do this with a Preact island. One button does not need one, so
+// the page ships no framework JavaScript.
+---
+
+<button class="theme-toggle" type="button">◐</button>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>(".theme-toggle")!;
+  const root = document.documentElement;
+  const label = () => {
+    const other = root.dataset.theme === "dark" ? "light" : "dark";
+    toggle.textContent = other === "dark" ? "◐" : "◑";
+    toggle.title = `Switch to ${other} theme`;
+    toggle.setAttribute("aria-label", toggle.title);
+    return other;
+  };
+  toggle.addEventListener("click", () => {
+    root.dataset.theme = label();
+    localStorage.setItem("libav-kit-theme", root.dataset.theme);
+  });
+  // Also follows a change of system appearance.
+  new MutationObserver(label).observe(root, { attributeFilter: ["data-theme"] });
+  label();
+</script>

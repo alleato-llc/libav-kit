@@ -1,0 +1,9 @@
+# Site deploy config for salpa (github.com/alleato-llc/salpa), run from the repo
+# root by .github/workflows/deploy-site.yml. Only the landing page: LibAVKit publishes
+# no binaries.
+product: libav-kit
+
+deploy:
+  source: site # npm build; sync site/dist
+  bucket: libavkit.alleato.dev # the site host
+  invalidate: true # bust the CDN cache after deploy

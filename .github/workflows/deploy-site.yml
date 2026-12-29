@@ -1,0 +1,82 @@
+name: Deploy site
+
+# The landing page in site/ deploys to the static host (libavkit.alleato.dev) on
+# every push to main that touches it or the salpa config. Its pictures are committed,
+# so nothing else in the repo changes the page.
+#
+# salpa (github.com/alleato-llc/salpa, a private house release tool pulled from
+# ghcr) owns the deploy: `salpa deploy` builds site/ (npm) and syncs site/dist to the
+# site host (S3 + CloudFront, provisioned separately as IaC in
+# nycjv321-infrastructure, projects/libav-kit), then busts the CDN cache. See
+# salpa.yaml at the repo root.
+#
+# Auth is short-lived OIDC credentials (the libav-kit-github-deploy-role), no stored
+# keys. The CloudFront distribution is found at runtime by its alias (== the
+# bucket/domain), so no distribution id needs wiring here.
+#
+# Required repository config (Settings -> Secrets and variables -> Actions):
+#   AWS_REGION (variable)          region of the deploy role (us-east-1). The job is
+#     skipped until it is set.
+#   AWS_SITE_ROLE_ARN (secret)     arn of libav-kit-github-deploy-role (OIDC), a
+#     SECRET, not a variable: GitHub redacts secrets everywhere in logs, which a
+#     variable with a manual ::add-mask:: step does not do. Don't revert this to a
+#     variable.
+#
+# The salpa ghcr package must also grant this repo read access (package settings ->
+# Manage Actions access -> add alleato-llc/libav-kit); `packages: read` alone is not
+# enough.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "salpa.yaml"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # assume the deploy role via OIDC
+  contents: read
+  packages: read # pull salpa from ghcr
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  SALPA_VERSION: "0.1.13" # pinned salpa release on ghcr (bump deliberately)
+
+jobs:
+  deploy:
+    name: Deploy site (salpa)
+    if: vars.AWS_REGION != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - uses: oras-project/setup-oras@v2
+
+      - name: Fetch salpa
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
+          oras pull "ghcr.io/${{ github.repository_owner }}/salpa:${SALPA_VERSION}"
+          chmod +x salpa-linux-amd64
+          sudo mv salpa-linux-amd64 /usr/local/bin/salpa
+
+      - name: Configure deploy credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_SITE_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy
+        run: salpa deploy # npm build site/ -> sync site/dist -> invalidate CloudFront
