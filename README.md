@@ -11,7 +11,7 @@ A Swift package wrapping FFmpeg's C libraries for audio decoding, encoding, play
 
 - macOS 14.4+
 - Swift 6.2+
-- FFmpeg development libraries (`brew install ffmpeg`)
+- FFmpeg 7.1+ development libraries (`brew install ffmpeg`)
 
 ## Installation
 

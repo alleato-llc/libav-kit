@@ -334,12 +334,14 @@ private extension Encoder {
             throw EncoderError.encoderOpenFailed("Failed to allocate encoder context")
         }
 
-        if let supportedFmts = enc.pointee.sample_fmts {
+        if let supportedFmts = supportedConfig(
+            of: enc, AV_CODEC_CONFIG_SAMPLE_FORMAT, as: AVSampleFormat.self
+        ) {
             encCtxPtr.pointee.sample_fmt = bestSampleFormat(
                 from: supportedFmts, bitDepth: effectiveBitDepth
             )
         } else {
-            // sample_fmts is deprecated in newer FFmpeg; infer format from codec ID
+            // The encoder does not say; infer format from codec ID
             encCtxPtr.pointee.sample_fmt = inferSampleFormat(for: spec.codecId)
         }
 
@@ -347,7 +349,7 @@ private extension Encoder {
         av_channel_layout_default(&encCtxPtr.pointee.ch_layout, outChannels)
 
         // Validate sample rate against encoder's supported rates
-        if let supportedRates = enc.pointee.supported_samplerates {
+        if let supportedRates = supportedConfig(of: enc, AV_CODEC_CONFIG_SAMPLE_RATE, as: Int32.self) {
             var rates: [Int] = []
             var i = 0
             while supportedRates[i] != 0 {
@@ -1031,3 +1033,13 @@ private extension Encoder {
 }
 
 private let averrorEOFValue: Int32 = -541_478_725
+
+/// What an encoder says it supports, ending in the kind's own terminator, or nil if it
+/// does not say. FFmpeg 9 no longer has these lists in `AVCodec` itself.
+private func supportedConfig<Value>(
+    of codec: UnsafePointer<AVCodec>, _ config: AVCodecConfig, as type: Value.Type
+) -> UnsafePointer<Value>? {
+    var values: UnsafeRawPointer?
+    guard avcodec_get_supported_config(nil, codec, config, 0, &values, nil) >= 0 else { return nil }
+    return values?.assumingMemoryBound(to: type)
+}
