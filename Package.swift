@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "LibAVKit", targets: ["LibAVKit"]),
     ],
     dependencies: [
-        .package(url: "git@github.com:alleato-llc/pickle-kit.git", branch: "main"),
+        .package(url: "https://github.com/alleato-llc/pickle-kit.git", branch: "main"),
     ],
     targets: [
         .systemLibrary(

@@ -7,6 +7,8 @@
 
 A Swift package wrapping FFmpeg's C libraries for audio decoding, encoding, playback, metadata reading, tag writing, and cover art embedding. Uses the C API directly — no CLI shelling, no AVFoundation dependency. The only AVFoundation usage is in `AVAudioEngineOutput`, a provided reference implementation of the `AudioOutput` protocol. All other APIs (decoding, encoding, metadata, playback coordination) depend only on Foundation and CFFmpeg.
 
+An overview: <https://libavkit.alleato.dev>
+
 ## Requirements
 
 - macOS 14.4+
@@ -19,7 +21,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "git@github.com:alleato-llc/libav-kit.git", branch: "main"),
+    .package(url: "https://github.com/alleato-llc/libav-kit.git", branch: "main"),
 ]
 ```
 
@@ -218,7 +220,7 @@ Named, reusable encoding configuration with output format, settings, and optiona
 [aux](https://github.com/alleato-llc/aux) is a standalone TUI music player built on LibAVKit. It provides a terminal-based library browser with album/track navigation, search/filter, spectrum and oscilloscope visualizers, and keyboard-driven playback controls.
 
 ```bash
-git clone git@github.com:alleato-llc/aux.git
+git clone https://github.com/alleato-llc/aux.git
 cd aux && swift build
 ```
 
