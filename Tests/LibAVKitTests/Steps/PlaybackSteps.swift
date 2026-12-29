@@ -143,6 +143,21 @@ struct PlaybackSteps: StepDefinitions {
 
     // MARK: - Then steps
 
+    /// Then playback runs to the end
+    let playbackRunsToTheEnd = StepDefinition.then(
+        #"playback runs to the end"#
+    ) { _ in
+        guard let player = TestContext.shared.player else {
+            throw StepError.assertion("No player active")
+        }
+        let deadline = Date().addingTimeInterval(player.duration + 3)
+        while player.state == .playing, Date() < deadline { sleepBriefly(0.05) }
+        guard player.state == .completed else {
+            throw StepError.assertion(
+                "Expected playback to finish, but it is \(player.state) at \(player.currentTime) s")
+        }
+    }
+
     /// Then the playback state is "<state>"
     let playbackStateIs = StepDefinition.then(
         #"the playback state is "([^"]+)""#

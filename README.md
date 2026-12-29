@@ -239,7 +239,7 @@ swift test --skip BDDTests
 
 ### BDD Contract Tests
 
-108 Gherkin scenarios validate the public API across 5 feature files in `Features/` (at the project root, symlinked into the test target for SPM resource bundling):
+110 Gherkin scenarios validate the public API across 5 feature files in `Features/` (at the project root, symlinked into the test target for SPM resource bundling):
 
 | Feature | Scenarios | What it tests |
 |---------|-----------|---------------|

@@ -79,6 +79,21 @@ Feature: Audio Playback
     Then the playback position is approximately 0.5 seconds
     And the playback state is "paused"
 
+  Scenario: Resume after seeking while paused
+    Given a "FLAC" file at "flac/cd-16bit-stereo.flac"
+    When I start playing the file
+    And I pause playback
+    And I seek to 0.5 seconds
+    And I resume playback
+    Then playback runs to the end
+
+  Scenario: Play again after stopping
+    Given a "FLAC" file at "flac/cd-16bit-stereo.flac"
+    When I start playing the file
+    And I stop playback
+    And I resume playback
+    Then playback runs to the end
+
   # --- Volume ---
 
   Scenario: Adjust volume during playback

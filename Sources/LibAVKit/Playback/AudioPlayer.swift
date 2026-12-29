@@ -4,6 +4,8 @@ public final class AudioPlayer: @unchecked Sendable {
     // MARK: - Audio output
 
     private let output: AudioOutput
+    /// Stopping an output takes it apart: it has to be configured again before it plays.
+    private var isOutputConfigured = false
 
     // MARK: - Decoder
 
@@ -103,7 +105,7 @@ public final class AudioPlayer: @unchecked Sendable {
         }
 
         do {
-            try output.configure(sampleRate: Double(sampleRate), channels: channels)
+            try configureOutput()
         } catch {
             throw PlaybackError.audioOutputFailed(error.localizedDescription)
         }
@@ -141,7 +143,7 @@ public final class AudioPlayer: @unchecked Sendable {
         channels = decoder.channels
 
         do {
-            try output.configure(sampleRate: Double(sampleRate), channels: channels)
+            try configureOutput()
         } catch {
             throw PlaybackError.audioOutputFailed(error.localizedDescription)
         }
@@ -151,7 +153,7 @@ public final class AudioPlayer: @unchecked Sendable {
 
     public func close() {
         stopDecodeLoop()
-        output.stop()
+        stopOutput()
         decoder.close()
 
         state = .idle
@@ -171,35 +173,40 @@ public final class AudioPlayer: @unchecked Sendable {
         }
 
         switch state {
-        case .idle, .stopped:
-            seekBase = 0
-            try? output.start()
-            state = .playing
-            startDecodeLoop()
-
-        case .paused:
-            try? output.start()
-            state = .playing
-            startDecodeLoop()
-
+        case .idle, .stopped, .paused:
+            break
         case .completed:
             decoder.seek(to: 0)
             _currentTime = 0
             seekBase = 0
-            output.stop()
-            do {
-                try output.configure(sampleRate: Double(sampleRate), channels: channels)
-                try output.start()
-            } catch {
-                onError?(.audioOutputFailed(error.localizedDescription))
-                return
-            }
-            state = .playing
-            startDecodeLoop()
-
+            stopOutput()
         case .playing:
-            break
+            return
         }
+        resume()
+    }
+
+    /// Starts the output, configuring it first if a stop or a seek took it apart.
+    private func resume() {
+        do {
+            if !isOutputConfigured { try configureOutput() }
+            try output.start()
+        } catch {
+            onError?(.audioOutputFailed(error.localizedDescription))
+            return
+        }
+        state = .playing
+        startDecodeLoop()
+    }
+
+    private func configureOutput() throws {
+        try output.configure(sampleRate: Double(sampleRate), channels: channels)
+        isOutputConfigured = true
+    }
+
+    private func stopOutput() {
+        output.stop()
+        isOutputConfigured = false
     }
 
     public func pause() {
@@ -213,7 +220,7 @@ public final class AudioPlayer: @unchecked Sendable {
 
     public func stop() {
         stopDecodeLoop()
-        output.stop()
+        stopOutput()
         decoder.seek(to: 0)
         _currentTime = 0
         seekBase = 0
@@ -225,7 +232,7 @@ public final class AudioPlayer: @unchecked Sendable {
 
         if time >= duration {
             stopDecodeLoop()
-            output.stop()
+            stopOutput()
             _currentTime = duration
             state = .completed
             return
@@ -236,23 +243,13 @@ public final class AudioPlayer: @unchecked Sendable {
             stopDecodeLoop()
         }
 
-        output.stop()
+        stopOutput()
         decoder.seek(to: time)
         seekBase = time
         _currentTime = time
         onProgress?(time)
 
-        if wasPlaying {
-            do {
-                try output.configure(sampleRate: Double(sampleRate), channels: channels)
-                try output.start()
-            } catch {
-                onError?(.audioOutputFailed(error.localizedDescription))
-                return
-            }
-            state = .playing
-            startDecodeLoop()
-        }
+        if wasPlaying { resume() }
     }
 
     // MARK: - Position tracking

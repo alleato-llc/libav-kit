@@ -11,6 +11,12 @@ public final class AVAudioEngineOutput: AudioOutput, @unchecked Sendable {
     /// from a tap on the main mixer node. Called on the audio render thread.
     public var onSamples: (([Float]) -> Void)?
 
+    /// The rate of the samples `onSamples` receives. It is the output device's, not the
+    /// file's, so it can differ from one track to the next.
+    public var sampleRate: Double {
+        engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
+    }
+
     public init() {
         engine.attach(playerNode)
     }
