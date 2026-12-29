@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      # Homebrew's plain `ffmpeg` can't write Vorbis; `ffmpeg-full` can. It is
+      # keg-only, so the build and the tests have to be told where it is.
+      - name: Install FFmpeg
+        run: |
+          brew install ffmpeg-full
+          prefix="$(brew --prefix ffmpeg-full)"
+          echo "PKG_CONFIG_PATH=$prefix/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+
+      - name: Check that FFmpeg can write Vorbis
+        run: ffmpeg -hide_banner -encoders | grep libvorbis
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test

@@ -14,6 +14,7 @@ An overview: <https://libavkit.alleato.dev>
 - macOS 14.4+
 - Swift 6.2+
 - FFmpeg 7.1+ development libraries (`brew install ffmpeg`)
+- To write Vorbis, or run every test: `brew install ffmpeg-full`. Homebrew's plain `ffmpeg` has no Vorbis encoder. `ffmpeg-full` is keg-only, so build with `PKG_CONFIG_PATH="$(brew --prefix ffmpeg-full)/lib/pkgconfig"`
 
 ## Installation
 
