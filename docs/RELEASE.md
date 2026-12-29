@@ -55,7 +55,7 @@ It has to be `ffmpeg-full`: the plain `ffmpeg` formula has no Vorbis encoder, an
 Reference releases in your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/alleato-llc/libav-kit.git", from: "0.1.0")
+.package(url: "https://github.com/alleato-llc/libav-kit.git", from: "0.1.1")
 ```
 
 Swift Package Manager resolves tags automatically, so each release-please tag makes a new version available to consumers.
@@ -66,9 +66,9 @@ Release-please determines version bumps from commit messages:
 
 | Commit Type | Version Bump | Example |
 |-------------|-------------|---------|
-| `feat:` | Minor (0.x.0) | `feat: add AAC encoding support` |
+| `feat:` | Patch before 1.0 (0.0.x), minor after | `feat: add AAC encoding support` |
 | `fix:` | Patch (0.0.x) | `fix: handle invalid codec parameters` |
-| `feat!:` or `BREAKING CHANGE:` | Major (x.0.0) | `feat!: change AudioBuffer API` |
+| `feat!:` or `BREAKING CHANGE:` | Minor before 1.0 (0.x.0), major after | `feat!: change AudioBuffer API` |
 | `docs:`, `chore:`, `ci:`, `test:`, `refactor:` | No bump | `docs: update README` |
 
 ## Local Hook Setup
