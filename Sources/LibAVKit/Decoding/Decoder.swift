@@ -88,7 +88,9 @@ public final class Decoder: @unchecked Sendable {
     // Default output format (can be overridden via configure())
     private var outputSampleRate: Int32 = 44100
     private var outputChannels: Int32 = 2
-    private var outputSampleFormat: AVSampleFormat = AV_SAMPLE_FMT_FLT
+    // Planar, as frames are handed out one buffer per channel: interleaved samples would
+    // all go into the first buffer, and past its end.
+    private var outputSampleFormat: AVSampleFormat = AV_SAMPLE_FMT_FLTP
 
     /// How decoded frames are converted to the output format.
     private enum ConversionMode {
